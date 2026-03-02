@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balloon Blaster</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 100%);
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameCanvas {
+            border: 3px solid #4169E1;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+            cursor: crosshair;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .screen h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4, #45B7D1, #96CEB4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .screen h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #FFD93D;
+        }
+
+        .screen p {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            max-width: 600px;
+            line-height: 1.4;
+        }
+
+        .button {
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            z-index: 5;
+        }
+
+        .hud-item {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 15px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        #pauseBtn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        #pauseBtn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .combo-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: bold;
+            color: #FFD93D;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            pointer-events: none;
+            z-index: 15;
+            opacity: 0;
+            transition: all 0.5s ease;
+        }
+
+        .combo-display.show {
+            opacity: 1;
+            transform: translate(-50%, -60%);
+        }
+
+        @media (max-width: 768px) {
+            .screen h1 {
+                font-size: 2rem;
+            }
+            
+            .screen h2 {
+                font-size: 1.5rem;
+            }
+            
+            .screen p {
+                font-size: 1rem;
+                padding: 0 20px;
+            }
+            
+            #hud {
+                font-size: 1rem;
+            }
+            
+            .hud-item {
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div id="hud" style="display: none;">
+            <div class="hud-item">Score: <span id="scoreDisplay">0</span></div>
+            <div class="hud-item">Lives: <span id="livesDisplay">3</span></div>
+            <div class="hud-item">Level: <span id="levelDisplay">1</span></div>
+            <button id="pauseBtn">PAUSE</button>
+        </div>
+        
+        <div id="comboDisplay" class="combo-display"></div>
+        
+        <div id="startScreen" class="screen">
+            <h1>🎈 Balloon Blaster 🎈</h1>
+            <p>Pop the balloons before they escape!</p>
+            <p>Click or tap to pop balloons and earn points.</p>
+            <p>Chain pops for combo bonuses!</p>
+            <p>Don't let too many balloons escape or you'll lose lives.</p>
+            <button class="button" onclick="game.startGame()">START GAME</button>
+        </div>
+        
+        <div id="pauseScreen" class="screen" style="display: none;">
+            <h2>Game Paused</h2>
+            <p>Take a breather!</p>
+            <button class="button" onclick="game.resumeGame()">RESUME</button>
+            <button class="button" onclick="game.showStartScreen()">MAIN MENU</button>
+        </div>
+        
+        <div id="gameOverScreen" class="screen" style="display: none;">
+            <h2>Game Over!</h2>
+            <p id="finalScore">Final Score: 0</p>
+            <p id="finalLevel">Level Reached: 1</p>
+            <p id="balloonsPopped">Balloons Popped: 0</p>
+            <p id="accuracy">Accuracy: 0%</p>
+            <button class="button" onclick="game.startGame()">PLAY AGAIN</button>
+            <button class="button" onclick="game.showStartScreen()">MAIN MENU</button>
+        </div>
+    </div>
+    
+    <script src="js/audio.js"></script>
+    <script src="js/balloon.js"></script>
+    <script src="js/particle.js"></script>
+    <script src="js/game.js"></script>
+    
+    <script>
+        // Initialize the game when the page loads
+        window.addEventListener('load', () => {
+            window.game = new Game();
+        });
+        
+        // Prevent context menu on right click
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+        
+        // Handle visibility change for auto-pause
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && window.game && window.game.gameState === 'playing') {
+                window.game.pauseGame();
+            }
+        });
+    </script>
+</body>
+</html>
